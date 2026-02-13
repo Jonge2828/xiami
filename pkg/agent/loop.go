@@ -114,6 +114,18 @@ func NewAgentLoop(cfg *config.Config, msgBus *bus.MessageBus, provider providers
 	subagentTool := tools.NewSubagentTool(subagentManager)
 	toolsRegistry.Register(subagentTool)
 
+	// Register MCP-discovered tools (best effort; continue on per-server failures)
+	mcpTools, mcpErr := tools.LoadMCPTools(context.Background(), cfg.Tools.MCP, workspace)
+	if mcpErr != nil {
+		logger.WarnCF("agent", "Some MCP servers failed to load",
+			map[string]interface{}{
+				"error": mcpErr.Error(),
+			})
+	}
+	for _, tool := range mcpTools {
+		toolsRegistry.Register(tool)
+	}
+
 	sessionsManager := session.NewSessionManager(filepath.Join(workspace, "sessions"))
 
 	// Create state manager for atomic state persistence
